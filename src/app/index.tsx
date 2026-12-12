@@ -9,6 +9,8 @@ import { Platform, StyleSheet, View, Pressable, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { useEffect } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 ''
 
 function getDevMenuHint() {
@@ -34,10 +36,35 @@ function getDevMenuHint() {
 const initialClients = [ { name: 'Kevin', nextSession: 'Tomorrow, 7 AM' }, { name: 'Ronnie', nextSession: 'Wednesday, 6 PM' }, { name: 'Jay', nextSession: 'Friday, 8 AM' }, ];
 
 export default function HomeScreen() {
+
+  const [newSession, setNewSession] = useState('');
+
+  useEffect(() => {
+    AsyncStorage.getItem('clients').then
+    ((saved) => {
+      if (saved) {
+        setClients(JSON.parse(saved));
+      }
+    });
+  }, []);
   const [selected, setSelected] =
   useState<{ name: string; nextSession: string } | null>(null);
   const [clients, setClients] = useState(initialClients);
   const [newName, setNewName] = useState('');
+
+  useEffect(() => {
+    AsyncStorage.getItem('clients').then
+    ((saved) => {
+      if (saved) {
+        setClients(JSON.parse(saved));
+      }
+      });
+  },[])
+
+  useEffect(() => {
+    AsyncStorage.setItem('clients',JSON.stringify(clients));
+  }, [clients]);
+  
 
   function addClient() {
     const name = newName.trim();
@@ -46,23 +73,61 @@ export default function HomeScreen() {
     setNewName('');
   }
 
+  function saveSession() {
+  const text = newSession.trim();
+  if (text === '' || !selected)
+return;
+  const updated = clients.map((c) => 
+    c.name === selected.name ? {
+      ...c, nextSession: text } : c
+    );
+    setClients(updated);
+    setSelected({ ...selected, nextSession: text });
+    setNewSession('');
+
+  }
+
+  function deleteClient() {
+    if (!selected) return;
+    setClients(clients.filter((c) =>
+    c.name !== selected.name));
+    setSelected(null);
+  }
 
   if (selected) {
+    return (
+      <ThemedView style={styles.container}>
+           <SafeAreaView style= {styles.safeArea}>
+              <ThemedText type="title">{selected.name}</ThemedText>
+              <ThemedText>Proxima sessão: {selected.nextSession}</ThemedText>
+              <TextInput
+              value={newSession} onChangeText= {setNewSession}
+              placeholder="New session, like Monday 7 AM"
+
+              placeholderTextColor="gray"
+              style={{ borderWidth: 1, borderColor: 'gray', borderRadius: 8, padding: 10, color: 'white', marginTop: 16, width: 280 }}
+              />
+              <Pressable onPress= {saveSession} style={{ backgroundColor: '#3c87f7', padding: 12, borderRadius: 8, marginTop: 12, alignSelf: 'flex-start' }}>
+                <ThemedText>Save session</ThemedText>
+              </Pressable>
+              <Pressable onPress={() => setSelected(null)} style={{ padding: 16 }}> 
+                <ThemedText>← Voltar</ThemedText>
+              </Pressable>
+           </SafeAreaView>
+
+           <Pressable onPress={deleteClient}
+           style={{ backgroundColor: '#d9534f', padding: 12, borderRadius: 8, marginTop: 12, alignSelf: 'flex-start'  }}>
+            <ThemedText>
+              Delete client
+            </ThemedText>
+            </Pressable>
+      </ThemedView>
+      );
+  }
+
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea}>
-        <ThemedText type="title"> {selected.name}</ThemedText>
-        <ThemedText>Próxima sessão: {selected.nextSession}</ThemedText>
-        <Pressable onPress= {() => setSelected(null)} style={{ padding: 16 }}>
-          <ThemedText> Voltar</ThemedText>
-        </Pressable>
-        </SafeAreaView>
-        </ThemedView>
-        );
-        }
-        
-        return ( <ThemedView style={styles.container}>
-          <SafeAreaView style={styles.safeArea}>
           <AnimatedIcon />
           <View style={{ flexDirection: 'row', alignItems: 'center', padding: 16 }}>
             <TextInput
